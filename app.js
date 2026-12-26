@@ -289,6 +289,8 @@ const currentLightingEl = document.getElementById('currentLighting');
 const currentLightingContainerEl = document.getElementById('currentLightingContainer');
 const currentPropsEl = document.getElementById('currentProps');
 const currentPropsContainerEl = document.getElementById('currentPropsContainer');
+const currentSpecialEffectsEl = document.getElementById('currentSpecialEffects');
+const currentSpecialEffectsContainerEl = document.getElementById('currentSpecialEffectsContainer');
 const currentResponsibleEl = document.getElementById('currentResponsible');
 const currentResponsibleContainerEl = document.getElementById('currentResponsibleContainer');
 const currentRangeTextEl = document.getElementById('currentRangeText');
@@ -335,6 +337,7 @@ function renderNextTechnicalDetails(cue) {
       ['Видеоконтент', cue.video],
       ['Свет', cue.lighting],
       ['Реквизит', cue.props],
+      ['Спецэффекты', cue.specialEffects],
       ['Ответственный', cue.responsible || cue.operator]
     ].filter(([, value]) => String(value || '').trim())
     : [];
@@ -366,6 +369,8 @@ function render() {
     currentLightingContainerEl.classList.add('hidden');
     currentPropsEl.textContent = '';
     currentPropsContainerEl.classList.add('hidden');
+    currentSpecialEffectsEl.textContent = '';
+    currentSpecialEffectsContainerEl.classList.add('hidden');
     currentResponsibleEl.textContent = '';
     currentResponsibleContainerEl.classList.add('hidden');
     currentRangeTextEl.textContent = 'Расписание пока не задано';
@@ -424,6 +429,8 @@ function render() {
   currentLightingContainerEl.classList.toggle('hidden', !cue.lighting);
   currentPropsEl.textContent = cue.props || '';
   currentPropsContainerEl.classList.toggle('hidden', !cue.props);
+  currentSpecialEffectsEl.textContent = cue.specialEffects || '';
+  currentSpecialEffectsContainerEl.classList.toggle('hidden', !cue.specialEffects);
   const responsible = cue.responsible || cue.operator || '';
   currentResponsibleEl.textContent = responsible;
   currentResponsibleContainerEl.classList.toggle('hidden', !responsible);
@@ -607,7 +614,8 @@ function getCueReadinessItems(cue) {
     { key: 'sound', label: 'Звук' },
     ...(cue.video ? [{ key: 'video', label: 'Видео' }] : []),
     ...(cue.lighting ? [{ key: 'lighting', label: 'Свет' }] : []),
-    ...(cue.props ? [{ key: 'props', label: 'Реквизит' }] : [])
+    ...(cue.props ? [{ key: 'props', label: 'Реквизит' }] : []),
+    ...(cue.specialEffects ? [{ key: 'specialEffects', label: 'Спецэффекты' }] : [])
   ];
 }
 
@@ -883,6 +891,7 @@ document.getElementById('addCueForm').addEventListener('submit', e => {
   const video = document.getElementById('newCueVideo').value.trim();
   const lighting = document.getElementById('newCueLighting').value.trim();
   const props = document.getElementById('newCueProps').value.trim();
+  const specialEffects = document.getElementById('newCueSpecialEffects').value.trim();
   const responsible = document.getElementById('newCueResponsible').value.trim();
   const isPreEvent = document.getElementById('newCuePreEvent').checked;
 
@@ -912,6 +921,7 @@ document.getElementById('addCueForm').addEventListener('submit', e => {
     video,
     lighting,
     props,
+    specialEffects,
     responsible,
     startSec: nextStartSec,
     durationSec,
@@ -956,6 +966,9 @@ function editCue(idx) {
   const newProps = prompt('Реквизит / сценография:', cue.props || '');
   if (newProps === null) return;
 
+  const newSpecialEffects = prompt('Спецэффекты:', cue.specialEffects || '');
+  if (newSpecialEffects === null) return;
+
   const newResponsible = prompt('Ответственный:', cue.responsible || cue.operator || '');
   if (newResponsible === null) return;
   
@@ -964,6 +977,7 @@ function editCue(idx) {
   if ((cue.video || '') !== newVideo) readiness.video = false;
   if ((cue.lighting || '') !== newLighting) readiness.lighting = false;
   if ((cue.props || '') !== newProps) readiness.props = false;
+  if ((cue.specialEffects || '') !== newSpecialEffects) readiness.specialEffects = false;
 
   cues[idx].title = newTitle;
   cues[idx].durationSec = Math.max(10, parseTimeToSeconds(newDuration));
@@ -973,6 +987,7 @@ function editCue(idx) {
   cues[idx].video = newVideo;
   cues[idx].lighting = newLighting;
   cues[idx].props = newProps;
+  cues[idx].specialEffects = newSpecialEffects;
   cues[idx].responsible = newResponsible;
   cues[idx].readiness = readiness;
   
@@ -1004,6 +1019,7 @@ function copyCueInfo(idx) {
     ...(cue.video ? [`Видеоконтент: ${cue.video}`] : []),
     ...(cue.lighting ? [`Свет: ${cue.lighting}`] : []),
     ...(cue.props ? [`Реквизит / сценография: ${cue.props}`] : []),
+    ...(cue.specialEffects ? [`Спецэффекты: ${cue.specialEffects}`] : []),
     ...(cue.responsible || cue.operator ? [`Ответственный: ${cue.responsible || cue.operator}`] : [])
   ].join('\n');
   
@@ -1057,6 +1073,7 @@ const importFields = [
   { key: 'sound', label: 'Звук', aliases: ['ЗВУК', 'АУДИО', 'SOUND', 'AUDIO'] },
   { key: 'lighting', label: 'Свет', aliases: ['СВЕТ', 'ОСВЕЩЕНИЕ', 'LIGHT', 'LIGHTING'] },
   { key: 'props', label: 'Реквизит / сценография', aliases: ['РЕКВИЗИТ', 'СЦЕНОГРАФИЯ', 'PROPS', 'STAGE'] },
+  { key: 'specialEffects', label: 'Спецэффекты', aliases: ['СПЕЦЭФФЕКТЫ', 'СПЕЦЭФФЕКТ', 'SPECIALEFFECTS', 'SPECIALFX'] },
   { key: 'responsible', label: 'Ответственный', aliases: ['ОТВЕТСТВЕННЫЙ', 'ОПЕРАТОР', 'RESPONSIBLE', 'OPERATOR', 'TECHNICIAN'] },
   { key: 'preEvent', label: 'До начала мероприятия', aliases: ['ДО НАЧАЛА МЕРОПРИЯТИЯ', 'ДО НАЧАЛА', 'ПРЕДМЕРОПРИЯТИЕ', 'PREEVENT', 'ISPREEVENT'] },
   { key: 'notes', label: 'Примечания', aliases: ['ПРИМЕЧАНИЕ', 'ПРИМЕЧАНИЯ', 'ЗАМЕТКИ', 'NOTES', 'NOTE', 'КОММЕНТАРИЙ', 'COMMENT'] }
@@ -1260,11 +1277,12 @@ async function readImportFile(file) {
         cue.video || '',
         cue.lighting || '',
         cue.props || '',
+        cue.specialEffects || '',
         cue.responsible || cue.operator || '',
         cue.isPreEvent ? 'Да' : ''
       ]);
       const draft = makeImportDraft(
-        [['Название', 'Старт', 'Хронометраж', 'Описание', 'Звук', 'Видеоконтент', 'Свет', 'Реквизит', 'Ответственный', 'До начала мероприятия'], ...rows],
+        [['Название', 'Старт', 'Хронометраж', 'Описание', 'Звук', 'Видеоконтент', 'Свет', 'Реквизит', 'Спецэффекты', 'Ответственный', 'До начала мероприятия'], ...rows],
         { sourceName, eventTitle: content.eventTitle || '' }
       );
       if (draft) {
@@ -1368,7 +1386,8 @@ function createImportedCues(draft, mappings) {
         sound: sourceReadiness.sound === true,
         video: sourceReadiness.video === true,
         lighting: sourceReadiness.lighting === true,
-        props: sourceReadiness.props === true
+        props: sourceReadiness.props === true,
+        specialEffects: sourceReadiness.specialEffects === true
       }
       : null;
 
@@ -1400,6 +1419,7 @@ function createImportedCues(draft, mappings) {
       video: String(value(mappings.screen) || '').trim(),
       lighting: String(value(mappings.lighting) || '').trim(),
       props: String(value(mappings.props) || '').trim(),
+      specialEffects: String(value(mappings.specialEffects) || '').trim(),
       responsible: String(value(mappings.responsible) || '').trim(),
       ...(mappings.preEvent >= 0 && ['да', 'yes', 'true', '1', 'x', '✓'].includes(preEventValue)
         ? { isPreEvent: true }
@@ -1464,6 +1484,7 @@ function setupImport() {
         cue.video ? `Видео: ${cue.video}` : '',
         cue.lighting ? `Свет: ${cue.lighting}` : '',
         cue.props ? `Реквизит: ${cue.props}` : '',
+        cue.specialEffects ? `Спецэффекты: ${cue.specialEffects}` : '',
         cue.responsible || cue.operator ? `Ответственный: ${cue.responsible || cue.operator}` : ''
       ].filter(Boolean).join(' · ');
       details.textContent = [

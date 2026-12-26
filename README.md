@@ -6,7 +6,7 @@ OZ Production is a browser-based event timing and run-of-show tool.
 
 - Create and manage program cues, including pre-event activities.
 - Track elapsed time, delay, and overtime.
-- Add technical notes and readiness checks for each cue.
+- Add technical notes and readiness checks for sound, video, lighting, props, and special effects.
 - Display the current cue and next cue in presentation mode.
 - Choose durations in minutes/seconds or hours/minutes/seconds.
 - Import and export program data.
