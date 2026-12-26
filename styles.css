@@ -408,15 +408,6 @@ html.dark .hover\:bg-slate-200:hover {
   color: #334155;
 }
 
-html.dark .stats-table th {
-  background-color: #334155;
-  color: #f1f5f9;
-}
-
-html.dark .stats-table td {
-  border-bottom-color: #475569;
-}
-
 /* Modal backdrop fullscreen */
 #statisticsModal {
   animation: fadeIn 0.3s ease;

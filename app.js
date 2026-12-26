@@ -308,6 +308,8 @@ const nextStageLabelEl = document.getElementById('nextStageLabel');
 const nextTitleEl = document.getElementById('nextTitle');
 const nextSubtitleEl = document.getElementById('nextSubtitle');
 const nextTechnicalDetailsEl = document.getElementById('nextTechnicalDetails');
+const previousCueBtn = document.getElementById('previousCueBtn');
+const nextCueBtn = document.getElementById('nextCueBtn');
 
 const eventStartTimeEl = document.getElementById('eventStartTime');
 const eventEndTimeEl = document.getElementById('eventEndTime');
@@ -353,10 +355,16 @@ function renderNextTechnicalDetails(cue) {
   nextTechnicalDetailsEl.classList.toggle('hidden', details.length === 0);
 }
 
+function updateCueNavigationButtons() {
+  previousCueBtn.disabled = currentIndex <= 0;
+  nextCueBtn.disabled = currentIndex >= cues.length - 1;
+}
+
 // Генерация мягких огоньков боке на фоне карточки
 // ===== УТИЛИТЫ И ВИЗУАЛИЗАЦИЯ =====
 // Отрисовка интерфейса
 function render() {
+  updateCueNavigationButtons();
   if (cues.length === 0) {
     loadCueBackground();
     currentTitleEl.textContent = 'НОВОЕ МЕРОПРИЯТИЕ';
@@ -579,17 +587,25 @@ document.getElementById('resetTimerBtn').addEventListener('click', () => {
   render();
 });
 
-// Кнопка "Дальше"
-document.getElementById('nextCueBtn').addEventListener('click', () => {
-  if (currentIndex < cues.length - 1) {
-    const currentCue = cues[currentIndex];
-    const diff = elapsedSec - currentCue.durationSec;
-    baseDelaySec += diff;
-    currentIndex += 1;
-    elapsedSec = 0;
-    render();
-  }
-});
+function goToPreviousCue() {
+  if (currentIndex <= 0) return;
+  currentIndex -= 1;
+  elapsedSec = 0;
+  render();
+}
+
+function goToNextCue() {
+  if (currentIndex >= cues.length - 1) return;
+  const currentCue = cues[currentIndex];
+  const diff = elapsedSec - currentCue.durationSec;
+  baseDelaySec += diff;
+  currentIndex += 1;
+  elapsedSec = 0;
+  render();
+}
+
+previousCueBtn.addEventListener('click', goToPreviousCue);
+nextCueBtn.addEventListener('click', goToNextCue);
 
 // Кнопка "К текущему"
 document.getElementById('goCurrentBtn').addEventListener('click', () => {
@@ -1657,6 +1673,16 @@ function setupPresentationMode() {
       exitPresentationMode();
       return;
     }
+    if (document.body.classList.contains('presentation-mode') &&
+        (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      const target = event.target;
+      const isEditingText = target instanceof HTMLElement &&
+        (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+      if (!isEditingText) {
+        event.preventDefault();
+        (event.key === 'ArrowLeft' ? goToPreviousCue : goToNextCue)();
+      }
+    }
     resetExitButtonTimeout();
   });
   document.addEventListener('fullscreenchange', () => {
@@ -1674,6 +1700,154 @@ function setupStatistics() {
   const closeStatsBtn = document.getElementById('closeStatsBtn');
   const statsBackdrop = document.getElementById('statsBackdrop');
   const statsContainer = document.getElementById('statsContainer');
+  const exportWordBtn = document.getElementById('exportStatsWordBtn');
+  const exportExcelBtn = document.getElementById('exportStatsExcelBtn');
+  const exportCsvBtn = document.getElementById('exportStatsCsvBtn');
+  const printBtn = document.getElementById('printStatsBtn');
+
+  function createReportData() {
+    return {
+      eventTitle,
+      generatedAt: new Date().toLocaleString('ru-RU'),
+      eventStart: formatHMS(getEventStartSec()),
+      eventEnd: getEventEndSec() === null ? '—' : formatHMS(getEventEndSec()),
+      cueCount: cues.length,
+      totalDuration: formatHMS(cues.reduce((sum, cue) => sum + cue.durationSec, 0)),
+      currentDelay: formatSignedMS(baseDelaySec),
+      headers: ['Время', 'Номер', 'Участники', 'Хрон', 'Звук', 'Видеоконтент', 'Свет', 'Реквизит / сценография', 'Спецэффекты', 'Ответственный'],
+      rows: cues.map(cue => [
+        formatHMS(cue.startSec),
+        cue.title,
+        cue.participants.join(' · '),
+        formatCueDuration(cue),
+        cue.sound || '',
+        cue.video || '',
+        cue.lighting || '',
+        cue.props || '',
+        cue.specialEffects || '',
+        cue.responsible || cue.operator || ''
+      ])
+    };
+  }
+
+  function getReportDateStamp() {
+    const date = new Date();
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+
+  function createReportHtml(report) {
+    const summary = [
+      ['Мероприятие', report.eventTitle],
+      ['Дата отчета', report.generatedAt],
+      ['Начало', report.eventStart],
+      ['Конец по плану', report.eventEnd],
+      ['Всего номеров', report.cueCount],
+      ['Общая длительность', report.totalDuration],
+      ['Текущая задержка', report.currentDelay]
+    ].map(([label, value]) => `<tr><th>${escapeHTML(label)}</th><td>${escapeHTML(value)}</td></tr>`).join('');
+    const header = report.headers.map(value => `<th>${escapeHTML(value)}</th>`).join('');
+    const rows = report.rows.map(row =>
+      `<tr>${row.map(value => `<td>${escapeHTML(value)}</td>`).join('')}</tr>`
+    ).join('');
+
+    return `<!doctype html>
+      <html lang="ru">
+        <head>
+          <meta charset="utf-8">
+          <title>Отчет — ${escapeHTML(report.eventTitle)}</title>
+          <style>
+            @page { size: landscape; margin: 12mm; }
+            body { font: 12px Arial, sans-serif; color: #172033; }
+            h1 { margin: 0 0 16px; font-size: 20px; }
+            h2 { margin: 18px 0 8px; font-size: 15px; }
+            table { width: 100%; border-collapse: collapse; }
+            th, td { padding: 6px; border: 1px solid #cbd5e1; text-align: left; vertical-align: top; }
+            thead th { background: #e2e8f0; }
+            .summary { width: auto; min-width: 360px; }
+          </style>
+        </head>
+        <body>
+          <h1>Отчет по программе: ${escapeHTML(report.eventTitle)}</h1>
+          <table class="summary"><tbody>${summary}</tbody></table>
+          <h2>Программа мероприятия</h2>
+          <table><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table>
+        </body>
+      </html>`;
+  }
+
+  function downloadReport(blob, extension) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `oz_production_report_${getReportDateStamp()}.${extension}`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function withReportExport(exporter) {
+    try {
+      exporter(createReportData());
+    } catch (error) {
+      alert(`Не удалось сформировать отчет: ${error.message}`);
+    }
+  }
+
+  function exportReportWord(report) {
+    const content = `\ufeff${createReportHtml(report)}`;
+    downloadReport(new Blob([content], { type: 'application/msword;charset=utf-8' }), 'doc');
+  }
+
+  function exportReportExcel(report) {
+    if (!window.XLSX) throw new Error('Библиотека Excel не загрузилась. Проверьте подключение и обновите страницу.');
+    const workbook = XLSX.utils.book_new();
+    const summarySheet = XLSX.utils.aoa_to_sheet([
+      ['Отчет по программе', report.eventTitle],
+      ['Дата отчета', report.generatedAt],
+      ['Начало мероприятия', report.eventStart],
+      ['Конец по плану', report.eventEnd],
+      ['Всего номеров', report.cueCount],
+      ['Общая длительность', report.totalDuration],
+      ['Текущая задержка', report.currentDelay]
+    ]);
+    summarySheet['!cols'] = [{ wch: 24 }, { wch: 36 }];
+    const programSheet = XLSX.utils.aoa_to_sheet([report.headers, ...report.rows]);
+    programSheet['!cols'] = [10, 36, 42, 10, 30, 30, 24, 30, 30, 24].map(wch => ({ wch }));
+    XLSX.utils.book_append_sheet(workbook, summarySheet, 'Сводка');
+    XLSX.utils.book_append_sheet(workbook, programSheet, 'Программа');
+    XLSX.writeFile(workbook, `oz_production_report_${getReportDateStamp()}.xlsx`);
+  }
+
+  function exportReportCsv(report) {
+    const csvValue = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const rows = [
+      ['Мероприятие', report.eventTitle],
+      ['Дата отчета', report.generatedAt],
+      ['Начало мероприятия', report.eventStart],
+      ['Конец по плану', report.eventEnd],
+      ['Всего номеров', report.cueCount],
+      ['Общая длительность', report.totalDuration],
+      ['Текущая задержка', report.currentDelay],
+      [],
+      report.headers,
+      ...report.rows
+    ];
+    const content = `\ufeff${rows.map(row => row.map(csvValue).join(';')).join('\r\n')}`;
+    downloadReport(new Blob([content], { type: 'text/csv;charset=utf-8' }), 'csv');
+  }
+
+  function printReport(report) {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) throw new Error('Разрешите всплывающие окна, чтобы открыть отчет для печати.');
+    printWindow.onload = () => {
+      printWindow.focus();
+      printWindow.print();
+    };
+    printWindow.document.open();
+    printWindow.document.write(createReportHtml(report));
+    printWindow.document.close();
+  }
   
   function openStatistics() {
     renderStatistics();
@@ -1690,27 +1864,23 @@ function setupStatistics() {
       return;
     }
 
-    const totalDuration = cues.reduce((sum, cue) => sum + cue.durationSec, 0);
-    const eventStart = cues[0].startSec;
-    const eventEnd = cues[cues.length - 1].startSec + cues[cues.length - 1].durationSec;
-    
     let html = `
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <div class="bg-blue-50 dark:bg-blue-900/30 rounded-xl p-4 border border-blue-200 dark:border-blue-700">
-          <div class="text-xs font-medium text-blue-700 dark:text-blue-300 mb-1">Всего номеров</div>
-          <div class="text-2xl font-bold text-blue-900 dark:text-blue-100">${cues.length}</div>
+        <div class="bg-blue-50 rounded-xl p-4 border border-blue-200">
+          <div class="text-xs font-medium text-blue-700 mb-1">Всего номеров</div>
+          <div class="text-2xl font-bold text-blue-900">${cues.length}</div>
         </div>
-        <div class="bg-purple-50 dark:bg-purple-900/30 rounded-xl p-4 border border-purple-200 dark:border-purple-700">
-          <div class="text-xs font-medium text-purple-700 dark:text-purple-300 mb-1">Общая длительность</div>
-          <div class="text-2xl font-bold text-purple-900 dark:text-purple-100">${formatHMS(totalDuration)}</div>
+        <div class="bg-purple-50 rounded-xl p-4 border border-purple-200">
+          <div class="text-xs font-medium text-purple-700 mb-1">Общая длительность</div>
+          <div class="text-2xl font-bold text-purple-900">${formatHMS(cues.reduce((sum, cue) => sum + cue.durationSec, 0))}</div>
         </div>
-        <div class="bg-indigo-50 dark:bg-indigo-900/30 rounded-xl p-4 border border-indigo-200 dark:border-indigo-700">
-          <div class="text-xs font-medium text-indigo-700 dark:text-indigo-300 mb-1">Текущая задержка</div>
-          <div class="text-2xl font-bold ${baseDelaySec > 0 ? 'text-red-600 dark:text-red-400' : baseDelaySec < 0 ? 'text-green-600 dark:text-green-400' : 'text-blue-600 dark:text-blue-400'} tabular-nums">${formatSignedMS(baseDelaySec)}</div>
+        <div class="bg-indigo-50 rounded-xl p-4 border border-indigo-200">
+          <div class="text-xs font-medium text-indigo-700 mb-1">Текущая задержка</div>
+          <div class="text-2xl font-bold ${baseDelaySec > 0 ? 'text-red-600' : baseDelaySec < 0 ? 'text-green-600' : 'text-blue-600'} tabular-nums">${formatSignedMS(baseDelaySec)}</div>
         </div>
       </div>
       
-      <div class="bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+      <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
         <table class="stats-table">
           <thead>
             <tr>
@@ -1725,11 +1895,11 @@ function setupStatistics() {
     
     cues.forEach((cue, idx) => {
       html += `
-        <tr class="${idx === currentIndex ? 'bg-blue-100 dark:bg-blue-900/50' : ''}">
-          <td class="font-mono font-semibold text-slate-900 dark:text-slate-100">${formatHMS(cue.startSec)}</td>
-          <td class="font-semibold text-slate-900 dark:text-slate-100">${escapeHTML(cue.title)}</td>
-          <td class="text-sm text-slate-600 dark:text-slate-300">${escapeHTML(cue.participants[0] || '')}</td>
-          <td class="text-right font-mono text-slate-700 dark:text-slate-200">${formatCueDuration(cue)}</td>
+        <tr class="${idx === currentIndex ? 'bg-blue-50' : ''}">
+          <td class="font-mono font-semibold text-slate-900">${formatHMS(cue.startSec)}</td>
+          <td class="font-semibold text-slate-900">${escapeHTML(cue.title)}</td>
+          <td class="text-sm text-slate-600">${escapeHTML(cue.participants[0] || '')}</td>
+          <td class="text-right font-mono text-slate-700">${formatCueDuration(cue)}</td>
         </tr>
       `;
     });
@@ -1743,6 +1913,10 @@ function setupStatistics() {
     statsContainer.innerHTML = html;
   }
   
+  exportWordBtn.addEventListener('click', () => withReportExport(exportReportWord));
+  exportExcelBtn.addEventListener('click', () => withReportExport(exportReportExcel));
+  exportCsvBtn.addEventListener('click', () => withReportExport(exportReportCsv));
+  printBtn.addEventListener('click', () => withReportExport(printReport));
   statisticsBtn.addEventListener('click', openStatistics);
   closeStatsBtn.addEventListener('click', closeStatistics);
   statsBackdrop.addEventListener('click', closeStatistics);

@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
   
   <!-- Библиотеки для работы с файлами -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -381,6 +381,18 @@
         </button>
 
         <button
+          id="previousCueBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-blue-800 bg-blue-50 hover:bg-blue-100 active:scale-95 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          title="Предыдущий блок"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/>
+          </svg>
+          Назад
+        </button>
+
+        <button
           id="nextCueBtn"
           type="button"
           class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#0b2566] hover:bg-[#123387] active:scale-95 transition cursor-pointer shadow-sm"
@@ -655,7 +667,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
   
   <!-- Скрытый input для импорта -->
   <input id="importFileInput" type="file" accept=".json,.xlsx,.xls,.csv,.docx,.doc,.txt,.pdf,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff" class="hidden" />
@@ -680,6 +692,14 @@
 
         <!-- Содержимое статистики -->
         <div id="statsContainer" class="p-4 sm:p-5 overflow-y-auto custom-scroll flex-1 space-y-4"></div>
+        <div class="px-4 sm:px-5 py-3 border-t border-slate-200 bg-slate-50">
+          <div class="flex flex-wrap justify-end gap-2">
+            <button id="exportStatsWordBtn" type="button" class="px-3 py-2 rounded-lg bg-blue-700 text-white text-sm font-semibold hover:bg-blue-800 transition">Word (.doc)</button>
+            <button id="exportStatsExcelBtn" type="button" class="px-3 py-2 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 transition">Excel (.xlsx)</button>
+            <button id="exportStatsCsvBtn" type="button" class="px-3 py-2 rounded-lg bg-slate-700 text-white text-sm font-semibold hover:bg-slate-800 transition">CSV</button>
+            <button id="printStatsBtn" type="button" title="В окне печати можно сохранить отчет как PDF" class="px-3 py-2 rounded-lg bg-violet-700 text-white text-sm font-semibold hover:bg-violet-800 transition">Печать / PDF</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
